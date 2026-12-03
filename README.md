@@ -9,7 +9,7 @@ Classic Pong for one or two local players, built with Python's standard
 the game rules separate from the graphics so the logic can be tested without
 opening a window.
 
-**Documentación en español:** [EXPLICACION.md](EXPLICACION.md)
+**Documentación en español:** [EXPLICACION.md](EXPLICACION.md) · [PDF](EXPLICACION.pdf) · [Guion de exposición](GUION.md) · [PDF](GUION.pdf)
 
 ## Run it
 
@@ -59,6 +59,9 @@ arcade_pong/
 ├── test_game_logic.py  # pytest suite for the logic and storage
 ├── test_ai.py          # pytest suite for the CPU opponent
 ├── EXPLICACION.md      # Spanish technical explanation for the portfolio
+├── EXPLICACION.pdf     # printable version of the explanation
+├── GUION.md            # two-minute presentation script
+├── GUION.pdf           # printable presentation script
 ├── screenshot.jpg      # screenshot of the game
 ├── pyproject.toml
 ├── requirements.txt
