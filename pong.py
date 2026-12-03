@@ -20,14 +20,16 @@ COMMAND_KEYS = {"space", "r", "c"}
 
 
 def _make_turtle(shape: str = "square", color: str = "white",
-                 stretch: tuple[float, float] = (1, 1)) -> turtle.Turtle:
+                 stretch: tuple[float, float] = (1, 1),
+                 hidden: bool = False) -> turtle.Turtle:
     pen = turtle.Turtle()
     pen.shape(shape)
     pen.color(color)
     pen.penup()
     pen.speed(0)
     pen.shapesize(*stretch)
-    pen.hideturtle()
+    if hidden:
+        pen.hideturtle()
     return pen
 
 
@@ -48,28 +50,37 @@ class PongGame:
 
         self._draw_court()
         paddle_stretch = (PADDLE_HEIGHT / 20, PADDLE_WIDTH / 20)
-        self.left_pen = _make_turtle(stretch=paddle_stretch)
-        self.right_pen = _make_turtle(stretch=paddle_stretch)
+        self.left_pen = _make_turtle(color="#4ecdc4", stretch=paddle_stretch)
+        self.right_pen = _make_turtle(color="#ff6b6b", stretch=paddle_stretch)
         self.ball_pen = _make_turtle()
         self.ball_pen.shapesize(BALL_SIZE / 20, BALL_SIZE / 20)
-        self.text_pen = _make_turtle()
-        self.status_pen = _make_turtle(color="gray")
+        self.text_pen = _make_turtle(hidden=True)
+        self.status_pen = _make_turtle(color="gray", hidden=True)
 
         self._bind_keys()
         self._draw()
         self.screen.ontimer(self._loop, FRAME_MS)
 
     def _draw_court(self) -> None:
-        pen = _make_turtle(color="gray")
+        pen = _make_turtle(color="#3a3a3a", hidden=True)
+        pen.pensize(2)
+        left, right = -WIDTH / 2 + 10, WIDTH / 2 - 10
+        pen.goto(left, -TOP)
         pen.pendown()
+        pen.goto(right, -TOP)
+        pen.goto(right, TOP)
+        pen.goto(left, TOP)
+        pen.goto(left, -TOP)
+        pen.penup()
+
+        pen.color("#555555")
         y = -TOP
         while y < TOP:
             pen.goto(0, y)
             pen.pendown()
-            pen.forward(10)
+            pen.goto(0, min(y + 10, TOP))
             pen.penup()
             y += 20
-        pen.hideturtle()
 
     def _bind_keys(self) -> None:
         self.screen.listen()
@@ -146,7 +157,7 @@ class PongGame:
         mode = "CPU" if self.computer else "2 players"
         self.status_pen.write(f"Best rally: {self.best_rally}   Mode: {mode} (C)",
                               align="left", font=("Courier", 12, "normal"))
-        self.status_pen.goto(0, -TOP + 10)
+        self.status_pen.goto(0, -TOP + 30)
         if self.state.winner:
             message = f"{self.state.winner.upper()} WINS! Press R to restart"
         elif self.paused:
