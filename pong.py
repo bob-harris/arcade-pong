@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import turtle
 
+from ai import AI_STEP, ai_direction
 from game_logic import (
     BALL_SIZE, HEIGHT, LEFT_X, PADDLE_HEIGHT, PADDLE_STEP, PADDLE_WIDTH,
     RIGHT_X, TOP, WIDTH, GameState,
@@ -15,6 +16,7 @@ from storage import BEST_FILE, load_best_rally, save_best_rally
 
 FRAME_MS = 16  # about 60 frames per second
 MOVE_KEYS = {"w", "s", "Up", "Down"}
+COMMAND_KEYS = {"space", "r", "c"}
 
 
 def _make_turtle(shape: str = "square", color: str = "white",
@@ -35,6 +37,7 @@ class PongGame:
         self.best_path = best_path
         self.best_rally = load_best_rally(best_path)
         self.paused = False
+        self.computer = False
         self.pressed: set[str] = set()
 
         self.screen = turtle.Screen()
@@ -70,9 +73,12 @@ class PongGame:
 
     def _bind_keys(self) -> None:
         self.screen.listen()
-        for key in MOVE_KEYS | {"space", "r"}:
+        for key in MOVE_KEYS:
             self.screen.onkeypress(lambda key=key: self._press(key), key)
             self.screen.onkey(lambda key=key: self._release(key), key)
+        # Commands fire on release so holding the key does not toggle repeatedly.
+        for key in COMMAND_KEYS:
+            self.screen.onkey(lambda key=key: self._press(key), key)
 
     def _press(self, key: str) -> None:
         if key == "space":
@@ -81,6 +87,10 @@ class PongGame:
         if key == "r":
             self.state.reset_match()
             self.paused = False
+            return
+        if key == "c":
+            self.computer = not self.computer
+            self.pressed.clear()
             return
         if key in MOVE_KEYS:
             self.pressed.add(key)
@@ -93,10 +103,15 @@ class PongGame:
             self.state.move_paddle("left", PADDLE_STEP)
         if "s" in self.pressed:
             self.state.move_paddle("left", -PADDLE_STEP)
-        if "Up" in self.pressed:
-            self.state.move_paddle("right", PADDLE_STEP)
-        if "Down" in self.pressed:
-            self.state.move_paddle("right", -PADDLE_STEP)
+        if self.computer:
+            direction = ai_direction(self.state.ball, self.state.right)
+            if direction:
+                self.state.move_paddle("right", direction * AI_STEP)
+        else:
+            if "Up" in self.pressed:
+                self.state.move_paddle("right", PADDLE_STEP)
+            if "Down" in self.pressed:
+                self.state.move_paddle("right", -PADDLE_STEP)
 
     def _save_record(self) -> None:
         if self.state.best_rally > self.best_rally:
@@ -128,7 +143,8 @@ class PongGame:
 
         self.status_pen.clear()
         self.status_pen.goto(-WIDTH / 2 + 20, TOP - 35)
-        self.status_pen.write(f"Best rally: {self.best_rally}",
+        mode = "CPU" if self.computer else "2 players"
+        self.status_pen.write(f"Best rally: {self.best_rally}   Mode: {mode} (C)",
                               align="left", font=("Courier", 12, "normal"))
         self.status_pen.goto(0, -TOP + 10)
         if self.state.winner:
@@ -136,7 +152,8 @@ class PongGame:
         elif self.paused:
             message = "PAUSED - press SPACE to continue"
         else:
-            message = "W/S  -  UP/DOWN    SPACE: pause    R: restart"
+            message = ("W/S  -  UP/DOWN or CPU (C)    "
+                       "SPACE: pause    R: restart")
         self.status_pen.write(message, align="center",
                               font=("Courier", 14, "normal"))
 

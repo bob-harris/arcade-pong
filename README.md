@@ -2,10 +2,10 @@
 
 [![tests](https://github.com/bob-harris/arcade-pong/actions/workflows/tests.yml/badge.svg)](https://github.com/bob-harris/arcade-pong/actions/workflows/tests.yml)
 
-Classic Pong for two local players, built with Python's standard `turtle`
-module. The first player to reach **7 points** wins. The project keeps the game
-rules separate from the graphics so the logic can be tested without opening a
-window.
+Classic Pong for one or two local players, built with Python's standard
+`turtle` module. The first player to reach **7 points** wins. The project keeps
+the game rules separate from the graphics so the logic can be tested without
+opening a window.
 
 ## Run it
 
@@ -23,11 +23,13 @@ distribution's `python3-tk` package.
 | --- | --- | --- |
 | Left | `W` | `S` |
 | Right | `↑` | `↓` |
+| Right (CPU mode) | automatic | automatic |
 
 | Key | Action |
 | --- | --- |
 | `Space` | Pause / continue |
 | `R` | Restart the match |
+| `C` | Switch the right paddle between human and CPU |
 
 ## Rules
 
@@ -36,6 +38,10 @@ distribution's `python3-tk` package.
   where it hit: the centre sends it straight, the edges send it diagonally.
 - A point is scored when the ball passes the opposite side.
 - The first player to 7 points wins. Press `R` to play again.
+- Press `C` to let the computer control the right paddle. The CPU starts
+  reacting only when the ball enters its half, returns to the centre while the
+  ball is going away, and moves slower than a human paddle, so angled shots can
+  beat it.
 - The longest rally is saved in `best_score.json` and survives restarts.
 
 ## Project structure
@@ -43,9 +49,11 @@ distribution's `python3-tk` package.
 ```text
 arcade_pong/
 ├── game_logic.py       # pure rules: paddles, ball, collisions, score
+├── ai.py               # computer opponent for the right paddle
 ├── pong.py             # turtle window, drawing, keyboard and game loop
 ├── storage.py          # validated JSON record with atomic writes
 ├── test_game_logic.py  # pytest suite for the logic and storage
+├── test_ai.py          # pytest suite for the CPU opponent
 ├── pyproject.toml
 ├── requirements.txt
 └── .github/workflows/tests.yml
@@ -66,6 +74,8 @@ arcade_pong/
 - **Input state instead of key repeat.** Held keys are tracked in a set and
   applied every frame, which feels smoother than depending on the operating
   system's repeat rate.
+- **The CPU plays fair.** It reacts late, has a dead zone and moves slower than
+  a human paddle, so it is a challenge rather than an unbeatable wall.
 
 ## Tests
 
@@ -75,12 +85,12 @@ pytest -q
 ```
 
 The suite covers paddle bounds, collisions, spin, wall bounces, scoring, the
-winning condition, match resets and the record storage. CI runs it on Python
-3.10, 3.11 and 3.12 for every push and pull request.
+winning condition, match resets, the CPU opponent and the record storage. CI
+runs it on Python 3.10, 3.11 and 3.12 for every push and pull request.
 
 ## Possible next steps
 
-- A simple AI opponent for the right paddle.
+- Difficulty levels for the CPU.
 - Sound effects and a start menu.
 - Power-ups or a two-ball mode.
 - An online leaderboard (this would need a backend and an external API).
